@@ -1,37 +1,26 @@
 const express = require('express');
 const router = express.Router();
-const Appointment = require('../models/Appointment');
+const appointmentController = require('../controllers/appointmentController');
 
-// Book appointment (already exists)
-router.post('/', async (req, res) => {
-  try {
-    const { vetId, userId, petName, date, contact, notes } = req.body;
-    const appointment = new Appointment({ vet: vetId, user: userId, petName, date, contact, notes });
-    await appointment.save();
-    res.status(201).json(appointment);
-  } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
-  }
-});
+// Book appointment
+router.post('/', appointmentController.bookAppointment);
 
 // Get all appointments for a user
-router.get('/user/:userId', async (req, res) => {
-  try {
-    const appointments = await Appointment.find({ user: req.params.userId }).populate('vet');
-    res.json(appointments);
-  } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
-  }
-});
+router.get('/user/:userId', appointmentController.getUserAppointments);
 
 // Get all appointments for a vet
-router.get('/vet/:vetId', async (req, res) => {
-  try {
-    const appointments = await Appointment.find({ vet: req.params.vetId }).populate('user');
-    res.json(appointments);
-  } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
-  }
-});
+router.get('/vet/:vetId', appointmentController.getVetAppointments);
 
-module.exports = router; 
+// Update appointment status
+router.put('/status', appointmentController.updateAppointmentStatus);
+
+// Cancel appointment
+router.put('/cancel', appointmentController.cancelAppointment);
+
+// Reschedule appointment
+router.put('/reschedule', appointmentController.rescheduleAppointment);
+
+// Delete appointment (only for pending status)
+router.delete('/:appointmentId', appointmentController.deleteAppointment);
+
+module.exports = router;

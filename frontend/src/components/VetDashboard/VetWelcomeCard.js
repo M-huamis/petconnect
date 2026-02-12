@@ -2,28 +2,27 @@ import React from 'react';
 
 const VetWelcomeCard = ({ vet }) => {
   return (
-    <div className="flex items-center bg-white border border-yellow-200 rounded-2xl shadow-sm p-6 md:p-8 gap-6">
-      <img
-        src={vet?.profilePhoto || 'https://placehold.co/96x96'}
-        alt="profile"
-        className="h-20 w-20 md:h-24 md:w-24 rounded-full border border-yellow-200 object-cover"
-      />
-      <div className="min-w-0">
-        <h2 className="text-2xl md:text-3xl font-extrabold text-yellow-900 truncate">Welcome, {vet?.fullName || 'Doctor'}</h2>
-        <div className="mt-1 text-yellow-800/90">Specialization: {vet?.specialization?.join(', ') || 'N/A'}</div>
-        <div className="mt-4 grid grid-cols-3 gap-4">
-          <div className="rounded-xl border border-yellow-200 p-3 text-center">
-            <div className="text-xl font-bold text-yellow-900">{vet?.appointmentsCount ?? 0}</div>
-            <div className="text-xs text-yellow-800/90">Appointments</div>
-          </div>
-          <div className="rounded-xl border border-yellow-200 p-3 text-center">
-            <div className="text-xl font-bold text-yellow-900">{vet?.healthRequestsCount ?? 0}</div>
-            <div className="text-xs text-yellow-800/90">Health Requests</div>
-          </div>
-          <div className="rounded-xl border border-yellow-200 p-3 text-center">
-            <div className="text-xl font-bold text-yellow-900">{vet?.avgRating ?? '0.0'}</div>
-            <div className="text-xs text-yellow-800/90">Avg Rating ⭐</div>
-          </div>
+    <div className="rounded-2xl border border-yellow-200 bg-gradient-to-r from-yellow-200 to-yellow-100 p-6 shadow-sm relative" style={{ overflow: 'visible' }}>
+      <div className="flex items-center justify-between gap-4 relative" style={{ overflow: 'visible' }}>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-bold text-yellow-700" style={{ fontFamily: "'Baloo 2', cursive" }}>Welcome back</div>
+          <div className="text-2xl md:text-3xl font-black text-yellow-900 mt-1" style={{ fontFamily: "'Baloo 2', cursive" }}>{vet?.fullName || vet?.name || 'Doctor'}</div>
+          <div className="text-yellow-700/80 mt-2" style={{ fontFamily: "'Baloo 2', cursive" }}>Your practice overview and appointments are up-to-date below.</div>
+        </div>
+        <div className="hidden md:block absolute right-0" style={{ top: '37%', transform: 'translateY(-50%)', zIndex: 10 }}>
+          <img 
+            src="/doctor.png"
+            alt="Doctor" 
+            className="object-contain"
+            style={{ 
+              height: '350px', 
+              width: 'auto', 
+              maxWidth: '200px',
+              display: 'block'
+            }}
+            loading="lazy"
+            decoding="async"
+          />
         </div>
       </div>
     </div>

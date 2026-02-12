@@ -13,7 +13,7 @@ const features = [
 
 const Dashboard = () => {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-yellow-50 via-white to-white">
+    <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom, #FAF9F6, #FAF9F6)' }}>
       <div className="max-w-6xl mx-auto px-6 py-10">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">

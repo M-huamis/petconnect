@@ -1,152 +1,177 @@
-import React, { useEffect, useState } from 'react';
-
-const API_URL = '/api/lostfound';
-
-const initialForm = {
-  type: 'lost',
-  petName: '',
-  petType: '',
-  breed: '',
-  lastSeenLocation: '',
-  lastSeenDate: '',
-  images: [''],
-  contact: '',
-  note: '',
-  adoptableOrForSale: 'none',
-};
-
-const typeIcons = {
-  Dog: '🐶',
-  Cat: '🐱',
-  Bird: '🐦',
-  Fish: '🐟',
-  Hamster: '🐹',
-  Reptile: '🦎',
-  Other: '🐾',
-};
+import React from 'react';
+import { MdAdd } from 'react-icons/md';
+import PetCard from '../components/PetCard';
+import { useLostFound } from '../hooks/lostFound/useLostFound';
+import LostFoundFilters from '../components/lostFound/LostFoundFilters';
+import LostFoundForm from '../components/lostFound/LostFoundForm';
 
 function LostFound() {
-  const [entries, setEntries] = useState([]);
-  const [form, setForm] = useState(initialForm);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const {
+    entries,
+    loading,
+    error,
+    showAddForm,
+    setShowAddForm,
+    filterType,
+    setFilterType,
+    search,
+    setSearch,
+    filterSpecies,
+    setFilterSpecies,
+    formData,
+    setFormData,
+    uniqueSpecies,
+    filteredEntries,
+    isSeller,
+    userId,
+    isLoggedIn,
+    handleImageUpload,
+    handleDeleteEntry,
+    handleSubmit,
+    handleRequest,
+    convertToPetCard
+  } = useLostFound();
 
-  useEffect(() => {
-    fetch(API_URL)
-      .then(res => res.json())
-      .then(setEntries)
-      .catch(() => setError('Failed to load lost & found entries.'));
-  }, [success]);
-
-  const handleChange = e => {
-    const { name, value } = e.target;
-    setForm(f => ({ ...f, [name]: value }));
-  };
-
-  const handleImageChange = e => {
-    setForm(f => ({ ...f, images: [e.target.value] }));
-  };
-
-  const handleSubmit = async e => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    setSuccess('');
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: token ? `Bearer ${token}` : '',
-        },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) throw new Error('Failed to submit entry');
-      setForm(initialForm);
-      setSuccess('Entry submitted!');
-    } catch (err) {
-      setError('Failed to submit entry.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (loading && entries.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]" style={{ background: '#FAF9F6' }}>
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-yellow-500 border-t-transparent"></div>
+          <p className="mt-4 text-lg text-yellow-800">Loading lost & found entries...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-5xl mx-auto py-10 px-4">
-      <h1 className="text-3xl font-extrabold text-yellow-800 mb-6 text-center">Lost & Found Pets</h1>
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-6 mb-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <label className="block font-bold mb-1">Type</label>
-          <select name="type" value={form.type} onChange={handleChange} className="w-full mb-3 p-2 rounded border">
-            <option value="lost">Lost</option>
-            <option value="found">Found</option>
-          </select>
-          <label className="block font-bold mb-1">Pet Name</label>
-          <input name="petName" value={form.petName} onChange={handleChange} className="w-full mb-3 p-2 rounded border" required />
-          <label className="block font-bold mb-1">Pet Type</label>
-          <select name="petType" value={form.petType} onChange={handleChange} className="w-full mb-3 p-2 rounded border" required>
-            <option value="">Select</option>
-            <option value="Dog">Dog</option>
-            <option value="Cat">Cat</option>
-            <option value="Bird">Bird</option>
-            <option value="Fish">Fish</option>
-            <option value="Hamster">Hamster</option>
-            <option value="Reptile">Reptile</option>
-            <option value="Other">Other</option>
-          </select>
-          <label className="block font-bold mb-1">Breed</label>
-          <input name="breed" value={form.breed} onChange={handleChange} className="w-full mb-3 p-2 rounded border" required />
-          <label className="block font-bold mb-1">Last Seen Location</label>
-          <input name="lastSeenLocation" value={form.lastSeenLocation} onChange={handleChange} className="w-full mb-3 p-2 rounded border" required />
-        </div>
-        <div>
-          <label className="block font-bold mb-1">Last Seen Date</label>
-          <input type="date" name="lastSeenDate" value={form.lastSeenDate} onChange={handleChange} className="w-full mb-3 p-2 rounded border" required />
-          <label className="block font-bold mb-1">Photo (URL)</label>
-          <input name="image" value={form.images[0]} onChange={handleImageChange} className="w-full mb-3 p-2 rounded border" placeholder="https://..." required />
-          <label className="block font-bold mb-1">Contact Info</label>
-          <input name="contact" value={form.contact} onChange={handleChange} className="w-full mb-3 p-2 rounded border" required />
-          <label className="block font-bold mb-1">Note</label>
-          <textarea name="note" value={form.note} onChange={handleChange} className="w-full mb-3 p-2 rounded border" />
-          <label className="block font-bold mb-1">Adoptable or For Sale?</label>
-          <select name="adoptableOrForSale" value={form.adoptableOrForSale} onChange={handleChange} className="w-full mb-3 p-2 rounded border">
-            <option value="none">No</option>
-            <option value="adoption">Available for Adoption</option>
-            <option value="sale">Can be Purchased</option>
-          </select>
-        </div>
-        <div className="md:col-span-2 flex flex-col md:flex-row gap-4 items-center">
-          <button type="submit" className="animal-btn px-8 py-2" disabled={loading}>{loading ? 'Submitting...' : 'Submit Entry'}</button>
-          {error && <span className="text-red-600 font-bold">{error}</span>}
-          {success && <span className="text-green-700 font-bold">{success}</span>}
-        </div>
-      </form>
-      {/* Lost & Found Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-        {entries.map(entry => (
-          <div key={entry._id} className="bg-yellow-50 rounded-2xl shadow-lg p-5 border-l-4 border-yellow-300 flex flex-col">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-2xl">{typeIcons[entry.petType] || '🐾'}</span>
-              <span className="font-bold text-lg text-yellow-900">{entry.petName}</span>
-              <span className={`ml-auto px-3 py-1 rounded text-xs font-bold ${entry.type === 'lost' ? 'bg-red-200 text-red-800' : 'bg-green-200 text-green-800'}`}>{entry.type.toUpperCase()}</span>
-            </div>
-            <img src={entry.images && entry.images[0]} alt={entry.petName} className="w-full h-40 object-cover rounded mb-2 border border-yellow-200" />
-            <div className="mb-1"><span className="font-semibold">Breed:</span> {entry.breed}</div>
-            <div className="mb-1"><span className="font-semibold">Type:</span> {entry.petType}</div>
-            <div className="mb-1"><span className="font-semibold">Last Seen:</span> {entry.lastSeenLocation} on {entry.lastSeenDate && new Date(entry.lastSeenDate).toLocaleDateString()}</div>
-            <div className="mb-1"><span className="font-semibold">Contact:</span> {entry.contact}</div>
-            {entry.note && <div className="mb-1"><span className="font-semibold">Note:</span> {entry.note}</div>}
-            {entry.adoptableOrForSale !== 'none' && (
-              <div className={`mt-2 px-3 py-1 rounded text-xs font-bold ${entry.adoptableOrForSale === 'adoption' ? 'bg-blue-200 text-blue-800' : 'bg-orange-200 text-orange-800'}`}>
-                {entry.adoptableOrForSale === 'adoption' ? 'Available for Adoption' : 'Can be Purchased'}
-              </div>
-            )}
+    <div className="max-w-7xl mx-auto py-10 px-4" style={{ background: '#FAF9F6', minHeight: '100vh' }}>
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
+        <h1 className="text-4xl font-extrabold text-yellow-900" style={{ fontFamily: "'Baloo 2', cursive" }}>Lost & Found Pets</h1>
+        <div className="flex gap-3">
+          <div className="flex gap-2">
+            <button
+              onClick={() => setFilterType('lost')}
+              className={`px-4 py-2 rounded-full font-semibold transition-all border ${
+                filterType === 'lost'
+                  ? 'bg-yellow-600 text-white border-yellow-600 shadow-md'
+                  : 'bg-white text-yellow-700 border-yellow-300 hover:bg-yellow-50'
+              }`}
+            >
+              <span style={{ fontFamily: "'Baloo 2', cursive" }}>🐾 Lost Animal</span>
+            </button>
+            <button
+              onClick={() => setFilterType('found')}
+              className={`px-4 py-2 rounded-full font-semibold transition-all border ${
+                filterType === 'found'
+                  ? 'bg-yellow-600 text-white border-yellow-600 shadow-md'
+                  : 'bg-white text-yellow-700 border-yellow-300 hover:bg-yellow-50'
+              }`}
+              style={{ fontFamily: "'Baloo 2', cursive" }}
+            >
+              🏠 Found Animal
+            </button>
           </div>
-        ))}
+          {isSeller && (
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="px-4 py-2 bg-yellow-700 text-white rounded-lg hover:bg-yellow-800 transition flex items-center gap-2 font-semibold shadow-md"
+            >
+              <MdAdd className="text-lg" />
+              Add Pet
+            </button>
+          )}
+          {isLoggedIn && !isSeller && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                alert('To avail this feature login as seller');
+              }}
+              className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition flex items-center gap-2 font-semibold shadow-md cursor-pointer"
+            >
+              <MdAdd className="text-lg" />
+              Add Pet
+            </button>
+          )}
+        </div>
       </div>
+
+      <LostFoundFilters
+        search={search}
+        setSearch={setSearch}
+        filterSpecies={filterSpecies}
+        setFilterSpecies={setFilterSpecies}
+        uniqueSpecies={uniqueSpecies}
+      />
+
+      <LostFoundForm
+        formData={formData}
+        setFormData={setFormData}
+        showAddForm={showAddForm}
+        setShowAddForm={setShowAddForm}
+        loading={loading}
+        handleImageUpload={handleImageUpload}
+        handleSubmit={handleSubmit}
+      />
+
+      {filteredEntries.length === 0 ? (
+        <div className="text-center py-12">
+          {entries.length === 0 ? (
+            <>
+              <div className="text-6xl mb-6">🐾</div>
+              <h3 className="text-2xl font-semibold text-yellow-800 mb-3">
+                No Pets to Show
+              </h3>
+              <p className="text-gray-600">
+                There are no lost or found pets available at the moment.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="text-6xl mb-6">{filterType === 'lost' ? '🐾' : '🏠'}</div>
+              <h3 className="text-2xl font-semibold text-yellow-800 mb-3">
+                No {filterType === 'lost' ? 'Lost' : 'Found'} Pets Available
+              </h3>
+              <p className="text-gray-600">
+                {filterType === 'lost' 
+                  ? 'Check back later for lost pets looking for their home'
+                  : 'Check back later for found pets looking for their owner'}
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {filteredEntries
+            .filter(entry => entry && entry._id)
+            .map((entry) => {
+            const createdById = entry?.createdBy?._id || entry?.createdBy;
+            const entryBelongsToUser = userId && createdById && (
+              String(createdById) === String(userId)
+            );
+
+            const petCardData = convertToPetCard(entry);
+            
+            if (!petCardData) {
+              return null;
+            }
+            
+            const canContact = !entryBelongsToUser && !isSeller;
+            
+            return (
+              <PetCard
+                key={entry._id}
+                pet={petCardData}
+                onRequestAdoption={canContact ? () => handleRequest(entry) : undefined}
+                showManage={entryBelongsToUser && isSeller}
+                onDelete={entryBelongsToUser && isSeller ? handleDeleteEntry : undefined}
+                isAdopted={entry.status === 'resolved'}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

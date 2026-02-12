@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useSocket } from '../../contexts/SocketContext';
 
 const VetNotifications = ({ vet }) => {
   const [notifications, setNotifications] = useState([]);
   const [newNotification, setNewNotification] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { socket } = useSocket();
 
   useEffect(() => {
     async function fetchNotifications() {
@@ -25,6 +27,34 @@ const VetNotifications = ({ vet }) => {
     }
     fetchNotifications();
   }, [vet]);
+
+  useEffect(() => {
+    if (socket && vet?._id) {
+      // Join vet-specific room for notifications
+      socket.emit('join-room', `vet-${vet._id}`);
+      
+      // Listen for new appointment notifications
+      socket.on('new-appointment', (appointment) => {
+        const notification = {
+          id: Date.now(),
+          text: `New appointment booked: ${appointment.petName} - ${appointment.user?.name}`,
+          time: new Date().toLocaleTimeString(),
+          type: 'appointment',
+          appointment: appointment
+        };
+        setNotifications(prev => [notification, ...prev]);
+      });
+    }
+
+    return () => {
+      if (socket) {
+        socket.off('new-appointment');
+        if (vet?._id) {
+          socket.emit('leave-room', `vet-${vet._id}`);
+        }
+      }
+    };
+  }, [socket, vet]);
 
   const handleAddNotification = async e => {
     e.preventDefault();
@@ -56,8 +86,12 @@ const VetNotifications = ({ vet }) => {
       <ul className="space-y-1">
         {notifications.length > 0 ? (
           notifications.map((n, i) => (
-            <li key={i} className="flex justify-between items-center text-gray-700">
-              <span>{n.text}</span>
+            <li key={n.id || i} className={`flex justify-between items-center p-2 rounded ${
+              n.type === 'appointment' ? 'bg-green-50 border-l-4 border-green-400' : 'text-gray-700'
+            }`}>
+              <span className={n.type === 'appointment' ? 'text-green-800 font-medium' : ''}>
+                {n.text}
+              </span>
               <span className="text-xs text-gray-400">{n.time}</span>
             </li>
           ))

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 
 export default function PetInfoCard({ pet, onView, onBuy, onContact }) {
-  const mainImage = pet.images && pet.images.length > 0 ? pet.images[0] : 'https://placehold.co/300x200?text=Pet';
+  const mainImage = pet.images && pet.images.length > 0 ? pet.images[0] : '/pet-placeholder.png';
   const name = pet.name || 'Unnamed Pet';
-  const speciesOrType = pet.species || pet.type || 'Pet';
   const breed = pet.breed || '';
   const age = pet.age || '';
   const gender = pet.gender || '';
@@ -45,12 +44,14 @@ export default function PetInfoCard({ pet, onView, onBuy, onContact }) {
       </div>
       <div className="p-4 flex-1 flex flex-col">
         <div className="text-lg font-extrabold text-yellow-900 tracking-tight">{name}</div>
-        <div className="text-sm text-yellow-800/90 mb-1">
-          {speciesOrType}{breed ? ` - ${breed}` : ''}
-        </div>
+        {breed && (
+          <div className="text-sm text-yellow-800/90 mb-1">
+            {breed}
+          </div>
+        )}
         <div className="text-sm text-yellow-800/90">Age: {age}{gender ? ` • Gender: ${gender}` : ''}</div>
         {price && (
-          <div className="mt-1 font-bold text-yellow-900">Price: ${price}</div>
+          <div className="mt-1 font-bold text-yellow-900">Price: Rs {price}</div>
         )}
         {location && (
           <div className="text-sm text-yellow-800/90">Location: {location}</div>

@@ -3,10 +3,10 @@ import "./PetCard.css";
 
 export default function VetCard({ vet, onBook }) {
   const name = vet.user?.name || vet.name || "Veterinarian";
-  const profileImage = vet.profileImage || "https://randomuser.me/api/portraits/men/32.jpg";
+  const profileImage = vet.profileImage || "/vet-placeholder.png";
   const location = vet.location || "—";
-  const ratingValue = vet.rating || vet.averageRating || vet.reviews?.avg || null;
-  const ratingCount = vet.reviewsCount || (Array.isArray(vet.reviews) ? vet.reviews.length : null);
+  const ratingValue = vet.stats?.averageRating || vet.rating || vet.averageRating || vet.reviews?.avg || null;
+  const ratingCount = vet.stats?.reviewCount || vet.reviewsCount || (Array.isArray(vet.reviews) ? vet.reviews.length : null);
 
   return (
     <div className="pet-card">

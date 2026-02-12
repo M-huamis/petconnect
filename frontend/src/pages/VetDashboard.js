@@ -1,61 +1,76 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useVetDashboard } from '../hooks/vetDashboard/useVetDashboard';
+import { formatCurrency } from '../utils/vetDashboard/vetDashboardHelpers';
+import StatCard from '../components/VetDashboard/StatCard';
+import ConsultationTrendChart from '../components/VetDashboard/ConsultationTrendChart';
+import ConsultationPerformanceMeter from '../components/VetDashboard/ConsultationPerformanceMeter';
+import AppointmentManagementPanel from '../components/VetDashboard/AppointmentManagementPanel';
+import NewClientsThisMonthPanel from '../components/VetDashboard/NewClientsThisMonthPanel';
 import VetWelcomeCard from '../components/VetDashboard/VetWelcomeCard';
-import VetStats from '../components/VetDashboard/VetStats';
-import VetNotifications from '../components/VetDashboard/VetNotifications';
-import VetAppointments from '../components/VetDashboard/VetAppointments';
-import VetHealthRequests from '../components/VetDashboard/VetHealthRequests';
-import VetAvailability from '../components/VetDashboard/VetAvailability';
-import VetConsultRequests from '../components/VetDashboard/VetConsultRequests';
-import VetClients from '../components/VetDashboard/VetClients';
-import VetReviews from '../components/VetDashboard/VetReviews';
-import VetProfile from '../components/VetDashboard/VetProfile';
 
 export default function VetDashboard() {
-  const [vet, setVet] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    loading,
+    overview,
+    appointments,
+    appointmentsLoading,
+    handleFilterChange,
+    handleAppointmentAction,
+    handleReschedule,
+    handleDeleteAppointment
+  } = useVetDashboard();
 
-  useEffect(() => {
-    async function fetchVet() {
-      setLoading(true);
-      setError('');
-      try {
-        const user = JSON.parse(localStorage.getItem('user'));
-        if (!user || user.role !== 'vet' || !user.vetProfileId) {
-          setVet(null);
-          setLoading(false);
-          return;
-        }
-        const res = await fetch(`/api/vets/${user.vetProfileId}`);
-        if (!res.ok) throw new Error('Vet profile not found');
-        const data = await res.json();
-        setVet(data);
-      } catch (err) {
-        setError('Could not load vet profile.');
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchVet();
-  }, []);
-
-  if (loading) return <div className="p-10 text-center">Loading your dashboard...</div>;
-  if (error) return <div className="p-10 text-center text-red-600">{error}</div>;
+  if (loading || !overview) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="h-8 w-8 border-4 border-yellow-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 space-y-6">
-      <VetWelcomeCard vet={vet} />
-      <VetStats vet={vet} />
-      <VetNotifications vet={vet} />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <VetAppointments vet={vet} />
-        <VetHealthRequests vet={vet} />
+    <div className="min-h-screen p-6 md:p-8" style={{ background: 'linear-gradient(to bottom right, #FAF9F6, #FAF9F6)' }}>
+      <div className="max-w-7xl mx-auto space-y-6">
+        {overview.vet && <VetWelcomeCard vet={overview.vet} />}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <StatCard icon="📋" label="Total Appointments" value={overview.metrics.totalAppointments || overview.metrics.totalConsultations || 0} />
+          <StatCard icon="⏳" label="Upcoming Appointments" value={overview.metrics.upcomingAppointments || 0} accent="purple" />
+          <StatCard 
+            icon="⭐" 
+            label="Average Rating" 
+            value={overview.vet?.stats?.averageRating 
+              ? Number(overview.vet.stats.averageRating).toFixed(1)
+              : 'Not rated yet'
+            } 
+            accent="green"
+            subtitle={overview.vet?.stats?.averageRating ? "out of 5" : null}
+          />
+          <StatCard icon="💰" label="Monthly Earnings" value={formatCurrency(overview.metrics.earningsThisMonth || 0)} accent="indigo" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="rounded-2xl bg-gradient-to-br from-white to-yellow-50/30 p-6 shadow-lg">
+            <ConsultationTrendChart data={overview.consultationTrends} />
+          </div>
+          <div className="rounded-2xl bg-gradient-to-br from-white to-yellow-50/30 p-6 shadow-lg">
+            <ConsultationPerformanceMeter appointments={appointments} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <AppointmentManagementPanel
+            appointments={appointments}
+            loading={appointmentsLoading}
+          />
+          <div className="space-y-4">
+            <NewClientsThisMonthPanel appointments={appointments} />
+          </div>
+        </div>
       </div>
-      <VetAvailability vet={vet} />
-      <VetConsultRequests vet={vet} />
-      <VetClients vet={vet} />
-      <VetReviews vet={vet} />
-      <VetProfile vet={vet} />
     </div>
   );
 }

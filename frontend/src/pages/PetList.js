@@ -1,202 +1,161 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import PetCard from '../components/PetCard';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MdPets, MdAdd } from 'react-icons/md';
+import PetCard from '../components/PetCardRefactor';
+import { usePetList } from '../hooks/pets/usePetList';
+import PetFilters from '../components/pets/PetFilters';
+import AddPetForm from '../components/pets/AddPetForm';
+import { SPECIES_OPTIONS } from '../utils/pets/petHelpers';
 
 const PetList = () => {
-  const [pets, setPets] = useState([]);
-  const [lostFound, setLostFound] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    name: '',
-    species: '',
-    breed: '',
-    age: '',
-    ageUnit: 'years',
-    gender: '',
-    vaccinationStatus: '',
-    images: '',
-    imageFile: null,
-    description: '',
-    type: 'sale',
-    price: ''
-  });
-  const [addError, setAddError] = useState('');
-  const [addLoading, setAddLoading] = useState(false);
+  const navigate = useNavigate();
+  const {
+    pets,
+    loading,
+    error,
+    search,
+    setSearch,
+    showAddForm,
+    setShowAddForm,
+    filterSpecies,
+    setFilterSpecies,
+    filterLocation,
+    setFilterLocation,
+    showPreviousPets,
+    setShowPreviousPets,
+    previousPets,
+    loadingPrevious,
+    formData,
+    setFormData,
+    submitting,
+    uniqueLocations,
+    uniqueSpecies,
+    filteredPets,
+    isSeller,
+    handleImageUpload,
+    handleSubmit,
+    handleClearFilters,
+    handleDeletePet
+  } = usePetList();
 
-  const user = JSON.parse(localStorage.getItem('user'));
-  const token = localStorage.getItem('token');
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="h-8 w-8 border-4 border-yellow-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading pets...</p>
+        </div>
+      </div>
+    );
+  }
 
-  useEffect(() => {
-    const fetchPetsAndLostFound = async () => {
-      try {
-        const [petsRes, lostFoundRes] = await Promise.all([
-          axios.get('/api/pets'),
-          axios.get('/api/lostfound')
-        ]);
-        setPets(petsRes.data);
-        setLostFound(lostFoundRes.data);
-      } catch (err) {
-        setError('Failed to load pets or lost & found entries');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchPetsAndLostFound();
-  }, []);
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-  const handleImageFile = (e) => {
-    setForm({ ...form, imageFile: e.target.files[0] });
-  };
-
-  const handleAddPet = async (e) => {
-    e.preventDefault();
-    setAddLoading(true);
-    setAddError('');
-    try {
-      let imageUrls = form.images ? form.images.split(',').map(s => s.trim()).filter(Boolean) : [];
-      if (form.imageFile) {
-        const data = new FormData();
-        data.append('image', form.imageFile);
-        const uploadRes = await axios.post('/api/upload', data, { headers: { Authorization: `Bearer ${token}` } });
-        if (uploadRes.data.imageUrl) imageUrls = [uploadRes.data.imageUrl, ...imageUrls];
-      }
-      const payload = {
-        name: form.name,
-        species: form.species,
-        breed: form.breed,
-        age: form.age + ' ' + form.ageUnit,
-        gender: form.gender,
-    vaccinationStatus: form.vaccinationStatus,
-    images: imageUrls,
-        description: form.description,
-        type: form.type,
-        price: form.price
-      };
-      await axios.post('/api/pets', payload, { headers: { Authorization: `Bearer ${token}` } });
-      setShowForm(false);
-      setForm({
-        name: '',
-        species: '',
-        breed: '',
-        age: '',
-        ageUnit: 'years',
-        gender: '',
-        vaccinationStatus: '',
-        images: '',
-        imageFile: null,
-        description: '',
-        type: 'sale',
-        price: ''
-      });
-      // Refresh pet list
-      const res = await axios.get('/api/pets');
-      setPets(res.data);
-    } catch (err) {
-      setAddError(err.response?.data?.message || 'Failed to add pet');
-    } finally {
-      setAddLoading(false);
-    }
-  };
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center text-red-600">{error}</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <h1 className="text-3xl font-extrabold mb-6 text-yellow-900">Pet Listings</h1>
-      {user?.role === 'seller' && (
-        <div className="mb-6">
-          <button className="animal-btn px-4 py-2" onClick={() => setShowForm(!showForm)}>
-            {showForm ? 'Cancel' : 'Add New Pet'}
-          </button>
-          {showForm && (
-            <form className="mt-4 theme-card p-4 rounded-2xl shadow grid grid-cols-1 md:grid-cols-2 gap-4" onSubmit={handleAddPet}>
-              {addError && <div className="mb-2 text-red-600 font-semibold col-span-2">{addError}</div>}
-              <div className="col-span-2 text-lg font-bold text-yellow-900 mb-1">🐾 Pet Details</div>
-              <input className="w-full mb-2 p-2 border rounded" name="name" placeholder="Pet Name" value={form.name} onChange={handleChange} required />
-                <select className="w-full mb-2 p-2 border rounded" name="species" value={form.species} onChange={handleChange} required>
-                  <option value="">Select Category</option>
-                  <option value="Dog">Dog</option>
-                  <option value="Cat">Cat</option>
-                  <option value="Bird">Bird</option>
-                  <option value="Rabbit">Rabbit</option>
-                  <option value="Fish">Fish</option>
-                  <option value="Reptile">Reptile</option>
-                  <option value="Other">Other</option>
-                </select>
-              <input className="w-full mb-2 p-2 border rounded" name="breed" placeholder="Breed" value={form.breed} onChange={handleChange} required />
-              <div className="flex gap-2 mb-2">
-                <input className="w-full p-2 border rounded" name="age" type="number" placeholder="Age" value={form.age} onChange={handleChange} required />
-                <select className="p-2 border rounded" name="ageUnit" value={form.ageUnit} onChange={handleChange}><option value="years">Years</option><option value="months">Months</option></select>
-              </div>
-              <select className="w-full mb-2 p-2 border rounded" name="gender" value={form.gender} onChange={handleChange} required><option value="">Gender</option><option value="Male">Male</option><option value="Female">Female</option></select>
-                <select className="w-full mb-2 p-2 border rounded" name="vaccinationStatus" value={form.vaccinationStatus} onChange={handleChange} required>
-                  <option value="">Vaccination Status</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
-              <input className="w-full mb-2 p-2 border rounded" name="images" placeholder="Image URLs (comma separated, optional)" value={form.images} onChange={handleChange} />
-              <input className="w-full mb-2 p-2 border rounded" type="file" accept="image/*" onChange={handleImageFile} />
-              <textarea className="w-full mb-2 p-2 border rounded col-span-2" name="description" placeholder="Short Description / Story about the pet (optional)" value={form.description} onChange={handleChange} />
-              <select className="w-full mb-2 p-2 border rounded" name="type" value={form.type} onChange={handleChange} required>
-                <option value="sale">For Sale</option>
-                <option value="adoption">For Adoption</option>
-              </select>
-              <input className="w-full mb-2 p-2 border rounded" name="price" type="number" placeholder="Price (if for sale, optional)" value={form.price} onChange={handleChange} />
-              <button className="animal-btn px-4 py-2 col-span-2" disabled={addLoading}>
-                {addLoading ? 'Adding...' : 'Add Pet'}
+    <div className="min-h-screen py-6 px-4" style={{ background: 'linear-gradient(to bottom right, #FAF9F6, #FAF9F6)' }}>
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900" style={{ fontFamily: "'Baloo 2', cursive" }}>
+              {isSeller ? 'My Pets' : 'Pets for Sale'}
+            </h1>
+            <p className="text-gray-600 mt-1" style={{ fontFamily: "'Baloo 2', cursive" }}>
+              {isSeller ? 'Manage your pet listings' : 'Browse available pets'}
+            </p>
+          </div>
+          
+          {isSeller && (
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowPreviousPets(!showPreviousPets)}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  showPreviousPets
+                    ? 'bg-yellow-600 text-white'
+                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                {showPreviousPets ? 'Show Available' : 'Show Sold/Adopted'}
               </button>
-            </form>
+              <button
+                onClick={() => setShowAddForm(!showAddForm)}
+                className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-medium transition-colors flex items-center gap-2"
+              >
+                <MdAdd className="text-lg" />
+                Add Pet
+              </button>
+            </div>
           )}
         </div>
-      )}
-      {loading ? (
-        <div>Loading pets...</div>
-      ) : error ? (
-        <div className="text-red-600">{error}</div>
-      ) : (
-        <>
-          {/* Regular Pets Section */}
-          <div className="mb-10">
-            <h2 className="text-2xl font-bold mb-4 text-yellow-900">Available Pets</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {pets.map((pet) => (
-                <PetCard key={pet._id} pet={pet} />
-              ))}
-            </div>
+
+        {/* Add Pet Form */}
+        {showAddForm && isSeller && (
+          <AddPetForm
+            formData={formData}
+            setFormData={setFormData}
+            speciesOptions={SPECIES_OPTIONS}
+            onImageUpload={handleImageUpload}
+            onSubmit={handleSubmit}
+            onCancel={() => setShowAddForm(false)}
+            submitting={submitting}
+          />
+        )}
+
+        {/* Filters */}
+        <PetFilters
+          search={search}
+          setSearch={setSearch}
+          filterSpecies={filterSpecies}
+          setFilterSpecies={setFilterSpecies}
+          filterLocation={filterLocation}
+          setFilterLocation={setFilterLocation}
+          uniqueSpecies={uniqueSpecies}
+          uniqueLocations={uniqueLocations}
+          onClearFilters={handleClearFilters}
+        />
+
+        {/* Previous Pets Loading */}
+        {loadingPrevious && (
+          <div className="text-center py-8 text-gray-600">Loading previous pets...</div>
+        )}
+
+        {/* Pet List */}
+        {filteredPets.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-yellow-200 p-12 text-center shadow-sm">
+            <MdPets className="text-5xl text-gray-300 mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">No pets found</h3>
+            <p className="text-gray-600">
+              {search || filterSpecies || filterLocation
+                ? 'Try adjusting your filters'
+                : isSeller
+                ? showPreviousPets
+                  ? 'No sold or adopted pets yet'
+                  : 'Start by adding your first pet'
+                : 'No pets available at the moment'}
+            </p>
           </div>
-          {/* Lost & Found Section */}
-          <div>
-            <h2 className="text-2xl font-bold mb-4 text-yellow-900">Lost & Found Pets</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {lostFound.map((entry) => (
-                <div key={entry._id} className="bg-yellow-50 border border-yellow-100 rounded-xl shadow-sm flex flex-col items-center p-3 min-h-[260px] max-w-xs mx-auto">
-                  {entry.images && entry.images.length > 0 && (
-                    <img src={entry.images[0]} alt={entry.petName} className="h-28 w-28 object-cover rounded mb-2 border border-yellow-100" />
-                  )}
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${entry.type === 'lost' ? 'bg-red-200 text-red-800' : 'bg-green-200 text-green-800'}`}>{entry.type.toUpperCase()}</span>
-                    <h2 className="text-lg font-semibold text-yellow-900 text-center">{entry.petName}</h2>
-                  </div>
-                  <div className="text-xs text-yellow-800/90 mb-1">{entry.breed} • {entry.petType}</div>
-                  <div className="text-xs text-yellow-800/90 mb-1">Last Seen: {entry.lastSeenLocation} {entry.lastSeenDate && (<>on {new Date(entry.lastSeenDate).toLocaleDateString()}</>)}</div>
-                  <div className="text-xs text-yellow-800/90 mb-1">Contact: {entry.contact}</div>
-                  {entry.note && <div className="text-xs text-yellow-700 mt-1 text-center line-clamp-2">{entry.note}</div>}
-                  {entry.adoptableOrForSale !== 'none' && (
-                    <div className={`mt-2 px-3 py-1 rounded text-xs font-bold ${entry.adoptableOrForSale === 'adoption' ? 'bg-blue-200 text-blue-800' : 'bg-orange-200 text-orange-800'}`}>
-                      {entry.adoptableOrForSale === 'adoption' ? 'Available for Adoption' : 'Can be Purchased'}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {filteredPets.map(pet => (
+              <PetCard 
+                key={pet._id} 
+                pet={pet} 
+                onDelete={isSeller && !showPreviousPets ? handleDeletePet : undefined}
+                showManageOptions={isSeller && !showPreviousPets}
+                isPreviousPet={showPreviousPets}
+              />
+            ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 };
 
-export default PetList; 
+export default PetList;

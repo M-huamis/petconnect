@@ -1,17 +1,17 @@
 import React, { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import Example from './src/App.ModernLanding'
-import KombaiWrapper from './KombaiWrapper'
-import ErrorBoundary from '@kombai/react-error-boundary'
+import App from './src/App.js'
 import './src/index.css'
 import './src/styles/modern-animations.css'
 
-createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('Failed to find the root element');
+}
+
+const root = createRoot(rootElement);
+root.render(
   <StrictMode>
-    <ErrorBoundary>
-      <KombaiWrapper>
-        <Example />
-      </KombaiWrapper>
-    </ErrorBoundary>
+    <App />
   </StrictMode>,
-)
+);

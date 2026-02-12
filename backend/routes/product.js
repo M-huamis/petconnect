@@ -5,6 +5,7 @@ const productController = require('../controllers/productController');
 
 // Seller-only specific endpoints first to avoid conflict with dynamic ':id'
 router.get('/mine', auth, role(['seller']), productController.getMyProducts);
+router.get('/seller/sold-products', auth, role(['seller']), productController.getSellerSoldProducts);
 
 // Public
 router.get('/categories', productController.getCategories);

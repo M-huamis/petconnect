@@ -42,6 +42,13 @@ exports.registerVet = async (req, res) => {
     });
     await user.save();
 
+    // Emit real-time update
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('vet-registered', vet);
+      io.emit('vets-updated');
+    }
+
     res.status(201).json({ message: 'Vet registered successfully', vetId: vet._id, userId: user._id });
   } catch (err) {
     res.status(400).json({ message: 'Vet registration failed', error: err.message });
@@ -50,8 +57,17 @@ exports.registerVet = async (req, res) => {
 
 exports.getPublicVets = async (req, res) => {
   try {
-    const vets = await Vet.find({}, 'fullName specialization clinicAddress consultationFee avgRating reviews profilePhoto clinicName clinicContact clinicMapLink workingDays workingHours services');
-    res.json(vets);
+    const vets = await Vet.find({})
+      .populate('user', 'name email isShadowBanned isActive')
+      .select('fullName specialization clinicAddress consultationFee avgRating reviews profilePhoto clinicName clinicContact clinicMapLink workingDays workingHours services user');
+    
+    // Filter out shadow banned vets
+    const activeVets = vets.filter(vet => {
+      const user = vet.user;
+      return user && !user.isShadowBanned && user.isActive !== false;
+    });
+    
+    res.json(activeVets);
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch vets', error: err.message });
   }
@@ -59,8 +75,15 @@ exports.getPublicVets = async (req, res) => {
 
 exports.getVetProfile = async (req, res) => {
   try {
-    const vet = await Vet.findById(req.params.id);
+    const vet = await Vet.findById(req.params.id).populate('user', 'name email isShadowBanned isActive');
     if (!vet) return res.status(404).json({ message: 'Vet not found' });
+    
+    // Check if vet is shadow banned or inactive
+    const user = vet.user;
+    if (user && (user.isShadowBanned || user.isActive === false)) {
+      return res.status(404).json({ message: 'Vet not found' });
+    }
+    
     res.json(vet);
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch vet profile', error: err.message });

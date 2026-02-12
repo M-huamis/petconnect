@@ -11,6 +11,7 @@ const productSchema = new mongoose.Schema({
 
   // Classification
   petType: { type: String, enum: ['Dogs', 'Cats', 'Birds', 'Fish', 'Small Pets', 'Reptiles', 'Other'], default: 'Other' },
+  species: { type: String, trim: true },
   targetAge: { type: String }, // e.g., Puppy, Adult, Senior
   material: { type: String },
   tags: [String],

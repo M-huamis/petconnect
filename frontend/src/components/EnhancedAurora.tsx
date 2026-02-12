@@ -59,7 +59,8 @@ const gradientShift = keyframes`
 
 // Styled components
 const AuroraContainer = styled(Box)(() => ({
-  position: 'absolute',\n  top: 0,
+  position: 'absolute',
+  top: 0,
   left: 0,
   right: 0,
   bottom: 0,
